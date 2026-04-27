@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Analytics BI Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0F172A;
+            --secondary: #1E293B;
+            --accent: #F97316;
+            --accent-light: #FB923C;
+            --success: #10B981;
+            --text: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border: #334155;
+            --bg-card: #1E293B;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--primary);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .background-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.1;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #F97316, #FB923C, #FDBA74);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            animation: fadeIn 0.6s ease-out backwards;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 12px rgba(249, 115, 22, 0.2);
+            border-color: var(--accent);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .upload-box {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(249, 115, 22, 0.05);
+        }
+
+        .upload-box:hover {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-box.active {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.875rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Outfit', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--secondary), var(--bg-card));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 2rem;
+            background: var(--secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead {
+            background: var(--secondary);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent);
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.875rem 1rem;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tr:hover {
+            background: rgba(249, 115, 22, 0.05);
+        }
+
+        .positive-value {
+            color: #10B981 !important;
+            font-weight: 600;
+        }
+
+        .negative-value {
+            color: #EF4444 !important;
+            font-weight: 600;
+        }
+
+        .max-value-cell {
+            background: rgba(249, 115, 22, 0.1);
+            font-weight: 700;
+        }
+
+        .mapping-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        input, select {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--text);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .file-info {
+            background: var(--secondary);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .file-name {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .remove-file {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .remove-file:hover {
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .mapping-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-grid"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📊 Sales Analytics BI</h1>
+            <p>Advanced Business Intelligence Platform for Sales Data Analysis</p>
+        </div>
+
+        <div class="card" style="animation-delay: 0.1s">
+            <div class="card-title">📤 Data Upload Center</div>
+            
+            <div class="upload-section">
+                <div class="upload-box" id="salesUploadBox">
+                    <div class="upload-icon">📁</div>
+                    <h3>Upload Sales Registers</h3>
+                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload yearly sales data (.xlsx)</p>
+                    <input type="file" id="salesFiles" multiple accept=".xlsx" style="display: none;">
+                    <button class="btn" onclick="document.getElementById('salesFiles').click()">Choose Files</button>
+                    <div id="salesFileList"></div>
+                </div>
+
+                <div class="upload-box" id="mappingUploadBox">
+                    <div class="upload-icon">👥</div>
+                    <h3>Sales Person Mapping</h3>
+                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload party-salesperson data (.xlsx)</p>
+                    <input type="file" id="mappingFile" accept=".xlsx" style="display: none;">
+                    <button class="btn" onclick="document.getElementById('mappingFile').click()">Choose File</button>
+                    <div id="mappingFileInfo"></div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <button class="btn" id="processBtn" onclick="processData()" disabled>
+                    <span>🚀</span> Generate Analytics Report
+                </button>
+            </div>
+        </div>
+
+        <div id="analyticsSection" class="hidden">
+            <div class="card" style="animation-delay: 0.2s">
+                <div class="card-title">📈 Key Performance Metrics</div>
+                <div class="stats-grid" id="statsGrid"></div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('overview')">Overview</button>
+                <button class="tab" onclick="switchTab('trends')">Sales Trends</button>
+                <button class="tab" onclick="switchTab('salespeople')">By Salesperson</button>
+                <button class="tab" onclick="switchTab('parties')">By Party</button>
+                <button class="tab" onclick="switchTab('data')">Detailed Data</button>
+            </div>
+
+            <div id="overview" class="tab-content active">
+                <div class="card" style="animation-delay: 0.3s">
+                    <div class="card-title">📊 Sales Growth Overview</div>
+                    <div class="chart-container">
+                        <canvas id="overviewChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="animation-delay: 0.35s">
+                    <div class="card-title">📈 Growth Metrics Distribution</div>
+                    <div class="chart-container">
+                        <canvas id="growthMetricsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="animation-delay: 0.4s">
+                    <div class="card-title">🎯 Top Performers</div>
+                    <div class="chart-container">
+                        <canvas id="topPerformersChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="trends" class="tab-content">
+                <div class="card">
+                    <div class="card-title">📈 Year-over-Year Trends</div>
+                    <div class="chart-container">
+                        <canvas id="trendsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="salespeople" class="tab-content">
+                <div class="card">
+                    <div class="card-title">👥 Salesperson Performance</div>
+                    <div class="chart-container">
+                        <canvas id="salespeopleChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="parties" class="tab-content">
+                <div class="card">
+                    <div class="card-title">🏢 Party Analysis</div>
+                    <div class="chart-container">
+                        <canvas id="partiesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="data" class="tab-content">
+                <div class="card">
+                    <div class="card-title">📋 Detailed Sales Data</div>
+                    <div style="margin-bottom: 1rem;">
+                        <button class="btn" onclick="exportToExcel()">
+                            <span>📥</span> Export to Excel
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table id="dataTable">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mappingManager" class="card hidden" style="animation-delay: 0.5s">
+            <div class="card-title">🔗 Update Party-Salesperson Mapping</div>
+            <div class="mapping-section">
+                <div class="input-group">
+                    <label>Party Name</label>
+                    <select id="partySelect"></select>
+                </div>
+                <div class="input-group">
+                    <label>Sales Person</label>
+                    <input type="text" id="salespersonInput" placeholder="Enter salesperson name">
+                </div>
+            </div>
+            <div style="margin-top: 1rem;">
+                <button class="btn" onclick="updateMapping()">Update Mapping</button>
+                <button class="btn btn-secondary" onclick="exportMapping()">Export Updated Mapping</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let salesData = [];
+        let mappingData = null;
+        let processedData = [];
+        let charts = {};
+
+        // File upload handlers
+        document.getElementById('salesFiles').addEventListener('change', handleSalesFiles);
+        document.getElementById('mappingFile').addEventListener('change', handleMappingFile);
+
+        function handleSalesFiles(e) {
+            const files = Array.from(e.target.files);
+            const fileList = document.getElementById('salesFileList');
+            fileList.innerHTML = '';
+            
+            files.forEach((file, idx) => {
+                const fileInfo = document.createElement('div');
+                fileInfo.className = 'file-info';
+                fileInfo.innerHTML = `
+                    <span class="file-name">${file.name}</span>
+                    <button class="remove-file" onclick="removeSalesFile(${idx})">×</button>
+                `;
+                fileList.appendChild(fileInfo);
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                    
+                    salesData.push({
+                        filename: file.name,
+                        data: jsonData
+                    });
+                    
+                    checkReadyToProcess();
+                };
+                reader.readAsArrayBuffer(file);
+            });
+            
+            document.getElementById('salesUploadBox').classList.add('active');
+        }
+
+        function handleMappingFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const fileInfo = document.getElementById('mappingFileInfo');
+            fileInfo.innerHTML = `
+                <div class="file-info">
+                    <span class="file-name">${file.name}</span>
+                    <button class="remove-file" onclick="removeMappingFile()">×</button>
+                </div>
+            `;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                mappingData = XLSX.utils.sheet_to_json(sheet);
+                
+                document.getElementById('mappingUploadBox').classList.add('active');
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function removeSalesFile(idx) {
+            salesData.splice(idx, 1);
+            document.getElementById('salesFiles').value = '';
+            handleSalesFiles({ target: { files: [] } });
+            checkReadyToProcess();
+        }
+
+        function removeMappingFile() {
+            mappingData = null;
+            document.getElementById('mappingFile').value = '';
+            document.getElementById('mappingFileInfo').innerHTML = '';
+            document.getElementById('mappingUploadBox').classList.remove('active');
+            checkReadyToProcess();
+        }
+
+        function checkReadyToProcess() {
+            const btn = document.getElementById('processBtn');
+            btn.disabled = !(salesData.length > 0 && mappingData);
+        }
+
+        function processData() {
+            if (!salesData.length || !mappingData) return;
+            
+            // Show loading
+            document.getElementById('analyticsSection').classList.remove('hidden');
+            document.getElementById('mappingManager').classList.remove('hidden');
+            
+            // Process sales data and create consolidated view
+            processedData = consolidateSalesData();
+            
+            // Generate statistics
+            generateStatistics();
+            
+            // Create visualizations
+            createCharts();
+            
+            // Populate data table
+            populateDataTable();
+            
+            // Setup mapping manager
+            setupMappingManager();
+            
+            // Scroll to results
+            document.getElementById('analyticsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function consolidateSalesData() {
+            const partyMap = new Map();
+            
+            // Create mapping lookup with address and station
+            const salespersonMap = new Map();
+            const addressMap = new Map();
+            const stationMap = new Map();
+            mappingData.forEach(row => {
+                const party = row['Particulars'] || row['Party'] || '';
+                const salesperson = row['Sales Person Name'] || '';
+                const address = row['Address'] || '';
+                const station = row['station'] || '';
+                if (party) {
+                    const partyKey = party.trim().toLowerCase();
+                    if (salesperson) salespersonMap.set(partyKey, salesperson);
+                    if (address) addressMap.set(partyKey, address);
+                    if (station) stationMap.set(partyKey, station);
+                }
+            });
+            
+            // Process each sales file
+            salesData.forEach(fileData => {
+                const rows = fileData.data;
+                const yearMatch = fileData.filename.match(/(\d{2})-(\d{2})/);
+                const year = yearMatch ? `20${yearMatch[0].split('-')[0]}` : 'Unknown';
+                
+                rows.forEach((row, idx) => {
+                    if (idx < 2) return; // Skip header rows
+                    
+                    const partyName = row[1];
+                    const value = parseFloat(row[3]) || 0;
+                    
+                    if (!partyName || value === 0) return;
+                    
+                    const partyKey = partyName.trim().toLowerCase();
+                    
+                    if (!partyMap.has(partyKey)) {
+                        partyMap.set(partyKey, {
+                            name: partyName,
+                            address: addressMap.get(partyKey) || '',
+                            station: stationMap.get(partyKey) || '',
+                            salesperson: salespersonMap.get(partyKey) || 'Unassigned',
+                            yearlyData: {},
+                            total: 0
+                        });
+                    }
+                    
+                    const party = partyMap.get(partyKey);
+                    party.yearlyData[year] = (party.yearlyData[year] || 0) + value;
+                    party.total += value;
+                });
+            });
+            
+            return Array.from(partyMap.values());
+        }
+
+        function generateStatistics() {
+            const statsGrid = document.getElementById('statsGrid');
+            
+            const totalSales = processedData.reduce((sum, party) => sum + party.total, 0);
+            const totalParties = processedData.length;
+            const uniqueSalespeople = new Set(processedData.map(p => p.salesperson)).size;
+            
+            const years = getAllYears();
+            const avgGrowth = calculateAverageGrowth();
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card" style="animation-delay: 0.1s">
+                    <div class="stat-value">₹${(totalSales / 10000000).toFixed(2)}Cr</div>
+                    <div class="stat-label">Total Sales</div>
+                </div>
+                <div class="stat-card" style="animation-delay: 0.2s">
+                    <div class="stat-value">${totalParties}</div>
+                    <div class="stat-label">Total Parties</div>
+                </div>
+                <div class="stat-card" style="animation-delay: 0.3s">
+                    <div class="stat-value">${uniqueSalespeople}</div>
+                    <div class="stat-label">Sales People</div>
+                </div>
+                <div class="stat-card" style="animation-delay: 0.4s">
+                    <div class="stat-value">${avgGrowth}%</div>
+                    <div class="stat-label">Avg Growth</div>
+                </div>
+            `;
+        }
+
+        function getAllYears() {
+            const yearsSet = new Set();
+            processedData.forEach(party => {
+                Object.keys(party.yearlyData).forEach(year => yearsSet.add(year));
+            });
+            return Array.from(yearsSet).sort();
+        }
+
+        function calculateAverageGrowth() {
+            const years = getAllYears();
+            if (years.length < 2) return 0;
+            
+            const firstYear = years[0];
+            const lastYear = years[years.length - 1];
+            
+            const firstTotal = processedData.reduce((sum, p) => sum + (p.yearlyData[firstYear] || 0), 0);
+            const lastTotal = processedData.reduce((sum, p) => sum + (p.yearlyData[lastYear] || 0), 0);
+            
+            if (firstTotal === 0) return 0;
+            
+            return (((lastTotal - firstTotal) / firstTotal) * 100).toFixed(1);
+        }
+
+        function createCharts() {
+            createOverviewChart();
+            createGrowthMetricsChart();
+            createTopPerformersChart();
+            createTrendsChart();
+            createSalespeopleChart();
+            createPartiesChart();
+        }
+
+        function createOverviewChart() {
+            const ctx = document.getElementById('overviewChart');
+            if (charts.overview) charts.overview.destroy();
+            
+            const years = getAllYears();
+            const data = years.map(year => 
+                processedData.reduce((sum, p) => sum + (p.yearlyData[year] || 0), 0)
+            );
+            
+            charts.overview = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: 'Total Sales',
+                        data: data,
+                        borderColor: '#F97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Sales: ₹' + context.parsed.y.toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#334155' },
+                            ticks: { 
+                                color: '#94A3B8',
+                                callback: function(value) {
+                                    return '₹' + (value / 1000000).toFixed(1) + 'M';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createGrowthMetricsChart() {
+            const ctx = document.getElementById('growthMetricsChart');
+            if (charts.growthMetrics) charts.growthMetrics.destroy();
+            
+            const years = getAllYears();
+            
+            // Calculate growth metrics for top 10 parties
+            const top10WithMetrics = processedData
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 10)
+                .map(party => ({
+                    name: party.name,
+                    cagr: parseFloat(calculateCAGR(party.yearlyData, years)),
+                    totalGrowth: parseFloat(calculateTotalGrowth(party.yearlyData, years))
+                }));
+            
+            charts.growthMetrics = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10WithMetrics.map(p => p.name.substring(0, 20)),
+                    datasets: [{
+                        label: 'CAGR %',
+                        data: top10WithMetrics.map(p => p.cagr),
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: '#3B82F6',
+                        borderWidth: 2
+                    }, {
+                        label: 'Total Growth %',
+                        data: top10WithMetrics.map(p => p.totalGrowth),
+                        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                        borderColor: '#8B5CF6',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: '#F8FAFC' }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: '#334155' },
+                            ticks: { 
+                                color: '#94A3B8',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { 
+                                color: '#94A3B8',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createTopPerformersChart() {
+            const ctx = document.getElementById('topPerformersChart');
+            if (charts.topPerformers) charts.topPerformers.destroy();
+            
+            const top10 = processedData
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 10);
+            
+            charts.topPerformers = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(p => p.name.substring(0, 25)),
+                    datasets: [{
+                        label: 'Total Sales',
+                        data: top10.map(p => p.total),
+                        backgroundColor: 'rgba(249, 115, 22, 0.8)',
+                        borderColor: '#F97316',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        },
+                        y: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createTrendsChart() {
+            const ctx = document.getElementById('trendsChart');
+            if (charts.trends) charts.trends.destroy();
+            
+            const years = getAllYears();
+            const top5 = processedData
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 5);
+            
+            const colors = ['#F97316', '#FB923C', '#10B981', '#3B82F6', '#8B5CF6'];
+            
+            charts.trends = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: top5.map((party, idx) => ({
+                        label: party.name.substring(0, 30),
+                        data: years.map(year => party.yearlyData[year] || 0),
+                        borderColor: colors[idx],
+                        backgroundColor: colors[idx] + '20',
+                        borderWidth: 2,
+                        tension: 0.4
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: '#F8FAFC' }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        },
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createSalespeopleChart() {
+            const ctx = document.getElementById('salespeopleChart');
+            if (charts.salespeople) charts.salespeople.destroy();
+            
+            const salespersonTotals = {};
+            processedData.forEach(party => {
+                const sp = party.salesperson;
+                salespersonTotals[sp] = (salespersonTotals[sp] || 0) + party.total;
+            });
+            
+            const sorted = Object.entries(salespersonTotals)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            charts.salespeople = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sorted.map(s => s[0]),
+                    datasets: [{
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: [
+                            '#F97316', '#FB923C', '#10B981', '#3B82F6', '#8B5CF6',
+                            '#EC4899', '#F59E0B', '#14B8A6', '#6366F1', '#EF4444'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#F8FAFC' }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPartiesChart() {
+            const ctx = document.getElementById('partiesChart');
+            if (charts.parties) charts.parties.destroy();
+            
+            const top15 = processedData
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 15);
+            
+            charts.parties = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top15.map(p => p.name.substring(0, 20)),
+                    datasets: [{
+                        label: 'Total Sales',
+                        data: top15.map(p => p.total),
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                        borderColor: '#10B981',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            titleColor: '#F97316',
+                            bodyColor: '#F8FAFC',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#334155' },
+                            ticks: { color: '#94A3B8' }
+                        },
+                        x: {
+                            grid: { color: '#334155' },
+                            ticks: { 
+                                color: '#94A3B8',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateDataTable() {
+            const years = getAllYears();
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+            
+            // Get the latest year (final year like 2025)
+            const latestYear = years.length > 0 ? years[years.length - 1] : '';
+            
+            // Create header
+            let headerHTML = '<tr><th>Party Name</th><th>Address</th><th>Station</th><th>Salesperson</th>';
+            years.forEach(year => {
+                headerHTML += `<th>${year}</th>`;
+            });
+            headerHTML += `<th>MAX VALUE</th><th>Max Value YEAR</th>`;
+            headerHTML += `<th>Max diff w.r.t ${latestYear}</th>`;
+            headerHTML += `<th>Max diff % w.r.t ${latestYear}</th>`;
+            headerHTML += '<th>Annual Growth Rate (CAGR)</th>';
+            headerHTML += '<th>TOTAL SALES GROWTH</th></tr>';
+            tableHead.innerHTML = headerHTML;
+            
+            // Create body
+            let bodyHTML = '';
+            processedData.sort((a, b) => b.total - a.total).forEach(party => {
+                bodyHTML += `<tr>
+                    <td><strong>${party.name}</strong></td>
+                    <td>${party.address || '-'}</td>
+                    <td>${party.station || '-'}</td>
+                    <td>${party.salesperson}</td>`;
+                
+                years.forEach(year => {
+                    const value = party.yearlyData[year] || 0;
+                    bodyHTML += `<td>₹${value.toLocaleString('en-IN')}</td>`;
+                });
+                
+                // Find max value and year
+                const maxEntry = Object.entries(party.yearlyData)
+                    .reduce((max, [year, val]) => val > max.val ? {year, val} : max, {year: '', val: 0});
+                
+                // Get latest year value
+                const latestYearValue = party.yearlyData[latestYear] || 0;
+                
+                // Calculate max difference with latest year
+                const maxDiff = maxEntry.val - latestYearValue;
+                const maxDiffPercent = latestYearValue > 0 
+                    ? (((maxEntry.val - latestYearValue) / latestYearValue) * 100).toFixed(2)
+                    : 0;
+                
+                // Calculate CAGR
+                const cagr = calculateCAGR(party.yearlyData, years);
+                
+                // Calculate total sales growth (%)
+                const totalGrowth = calculateTotalGrowth(party.yearlyData, years);
+                
+                bodyHTML += `
+                    <td><strong>₹${maxEntry.val.toLocaleString('en-IN')}</strong></td>
+                    <td><strong>${maxEntry.year}</strong></td>
+                    <td style="color: ${maxDiff >= 0 ? '#10B981' : '#EF4444'}">₹${maxDiff.toLocaleString('en-IN')}</td>
+                    <td style="color: ${maxDiffPercent >= 0 ? '#10B981' : '#EF4444'}">${maxDiffPercent}%</td>
+                    <td style="color: ${cagr >= 0 ? '#10B981' : '#EF4444'}">${cagr}%</td>
+                    <td style="color: ${totalGrowth >= 0 ? '#10B981' : '#EF4444'}">${totalGrowth}%</td>
+                </tr>`;
+            });
+            
+            tableBody.innerHTML = bodyHTML;
+        }
+
+        function calculateTotalGrowth(yearlyData, years) {
+            if (years.length < 2) return 0;
+            const firstYear = years[0];
+            const lastYear = years[years.length - 1];
+            const firstValue = yearlyData[firstYear] || 0;
+            const lastValue = yearlyData[lastYear] || 0;
+            
+            if (firstValue === 0) return 0;
+            
+            const growth = ((lastValue - firstValue) / firstValue) * 100;
+            return growth.toFixed(2);
+        }
+
+        function calculateCAGR(yearlyData, years) {
+            if (years.length < 2) return 0;
+            const firstYear = years[0];
+            const lastYear = years[years.length - 1];
+            const firstValue = yearlyData[firstYear] || 0;
+            const lastValue = yearlyData[lastYear] || 0;
+            
+            if (firstValue === 0) return 0;
+            
+            const numYears = parseInt(lastYear) - parseInt(firstYear);
+            const cagr = (Math.pow(lastValue / firstValue, 1 / numYears) - 1) * 100;
+            return cagr.toFixed(2);
+        }
+
+        function setupMappingManager() {
+            const partySelect = document.getElementById('partySelect');
+            partySelect.innerHTML = '<option value="">Select a party...</option>';
+            
+            processedData.forEach(party => {
+                const option = document.createElement('option');
+                option.value = party.name;
+                option.textContent = party.name;
+                partySelect.appendChild(option);
+            });
+            
+            partySelect.addEventListener('change', (e) => {
+                const party = processedData.find(p => p.name === e.target.value);
+                if (party) {
+                    document.getElementById('salespersonInput').value = party.salesperson;
+                }
+            });
+        }
+
+        function updateMapping() {
+            const partyName = document.getElementById('partySelect').value;
+            const salesperson = document.getElementById('salespersonInput').value;
+            
+            if (!partyName || !salesperson) {
+                alert('Please select a party and enter a salesperson name');
+                return;
+            }
+            
+            const party = processedData.find(p => p.name === partyName);
+            if (party) {
+                party.salesperson = salesperson;
+                
+                // Update mapping data
+                const mappingRow = mappingData.find(row => 
+                    (row['Particulars'] || row['Party'] || '').trim().toLowerCase() === partyName.trim().toLowerCase()
+                );
+                
+                if (mappingRow) {
+                    mappingRow['Sales Person Name'] = salesperson;
+                } else {
+                    mappingData.push({
+                        'Particulars': partyName,
+                        'Sales Person Name': salesperson
+                    });
+                }
+                
+                alert('Mapping updated successfully!');
+                
+                // Refresh charts and tables
+                createCharts();
+                populateDataTable();
+            }
+        }
+
+        function exportMapping() {
+            const ws = XLSX.utils.json_to_sheet(mappingData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Mapping');
+            XLSX.writeFile(wb, 'updated_salesperson_mapping.xlsx');
+        }
+
+        function exportToExcel() {
+            const years = getAllYears();
+            const latestYear = years.length > 0 ? years[years.length - 1] : '';
+            
+            // Prepare data for export
+            const exportData = processedData.map(party => {
+                const row = {
+                    'Particulars': party.name,
+                    'Address': party.address || '',
+                    'Station': party.station || '',
+                    'Sales Person Name': party.salesperson,
+                    'max sales': '' // Can be calculated or left empty as per original
+                };
+                
+                // Add yearly sales
+                years.forEach(year => {
+                    row[year] = party.yearlyData[year] || 0;
+                });
+                
+                // Find max value and year
+                const maxEntry = Object.entries(party.yearlyData)
+                    .reduce((max, [year, val]) => val > max.val ? {year, val} : max, {year: '', val: 0});
+                
+                // Get latest year value
+                const latestYearValue = party.yearlyData[latestYear] || 0;
+                
+                // Calculate metrics
+                row['MAX VALUE'] = maxEntry.val;
+                row['max value YEAR'] = maxEntry.year;
+                row[`Max value diff w.r.t ${latestYear}`] = maxEntry.val - latestYearValue;
+                row[`Max value diff w.r.t ${latestYear} percent`] = latestYearValue > 0 
+                    ? parseFloat((((maxEntry.val - latestYearValue) / latestYearValue) * 100).toFixed(2))
+                    : 0;
+                row['Annual Growth Rate (CAGR)'] = parseFloat(calculateCAGR(party.yearlyData, years));
+                row['TOTAL SALES GROWTH'] = parseFloat(calculateTotalGrowth(party.yearlyData, years));
+                
+                return row;
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sales Analysis');
+            
+            // Auto-size columns
+            const maxWidth = 20;
+            const wscols = Object.keys(exportData[0] || {}).map(() => ({ wch: maxWidth }));
+            ws['!cols'] = wscols;
+            
+            // Apply formatting to header row
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const address = XLSX.utils.encode_col(C) + "1";
+                if (!ws[address]) continue;
+                ws[address].s = {
+                    fill: { fgColor: { rgb: "FFC000" } },
+                    font: { bold: true, color: { rgb: "000000" } },
+                    alignment: { horizontal: "center", vertical: "center" }
+                };
+            }
+            
+            XLSX.writeFile(wb, `Sales_Analysis_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active from all tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>
