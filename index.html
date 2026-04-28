@@ -460,8 +460,8 @@
                 <div class="upload-box" id="salesUploadBox">
                     <div class="upload-icon">📁</div>
                     <h3>Upload Sales Registers</h3>
-                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload yearly sales data (.xlsx)</p>
-                    <input type="file" id="salesFiles" multiple accept=".xlsx" style="display: none;">
+                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload yearly sales data (.xls, .xlsx)</p>
+                    <input type="file" id="salesFiles" multiple accept=".xlsx,.xls" style="display: none;">
                     <button class="btn" onclick="document.getElementById('salesFiles').click()">Choose Files</button>
                     <div id="salesFileList"></div>
                 </div>
@@ -469,8 +469,8 @@
                 <div class="upload-box" id="mappingUploadBox">
                     <div class="upload-icon">👥</div>
                     <h3>Sales Person Mapping</h3>
-                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload party-salesperson data (.xlsx)</p>
-                    <input type="file" id="mappingFile" accept=".xlsx" style="display: none;">
+                    <p style="color: var(--text-muted); margin: 0.5rem 0;">Upload party-salesperson data (.xls, .xlsx)</p>
+                    <input type="file" id="mappingFile" accept=".xlsx,.xls" style="display: none;">
                     <button class="btn" onclick="document.getElementById('mappingFile').click()">Choose File</button>
                     <div id="mappingFileInfo"></div>
                 </div>
@@ -723,7 +723,13 @@
             salesData.forEach(fileData => {
                 const rows = fileData.data;
                 const yearMatch = fileData.filename.match(/(\d{2})-(\d{2})/);
-                const year = yearMatch ? `20${yearMatch[0].split('-')[0]}` : 'Unknown';
+                // Extract year and convert to full year format
+                let year = 'Unknown';
+                if (yearMatch) {
+                    const shortYear = yearMatch[0].split('-')[0];
+                    // Convert 2-digit year to 4-digit year (assumes 20xx for 00-99)
+                    year = `20${shortYear}`;
+                }
                 
                 rows.forEach((row, idx) => {
                     if (idx < 2) return; // Skip header rows
